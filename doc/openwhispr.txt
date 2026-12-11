@@ -178,6 +178,12 @@ transcription.parakeet_model        *openwhispr-transcription.parakeet_model*
 transcription.timeout                      *openwhispr-transcription.timeout*
     Seconds. Default: 120.
 
+transcription.trailing_silence  *openwhispr-transcription.trailing_silence*
+    Seconds of silence added to the end of the recording before it is
+    transcribed. Parakeet can drop the last words of a recording that stops
+    right after them. The recording itself is not changed. Applies to PCM
+    WAV files; 0 disables it. Default: 1.5.
+
 context.lines_before, context.lines_after     *openwhispr-context.lines*
     Lines around the insertion point sent as context. Defaults: 40, 15.
 

@@ -37,6 +37,45 @@ eq("keep paragraphs", cleanup.strip_commentary("One.\n\nTwo.", "one two"), "One.
 eq("dictated word ok", cleanup.looks_like_commentary("Move the cursor.", "move the cursor"), false)
 eq("unfence plain", cleanup.unfence("$x$"), "$x$")
 
+-- Trailing silence. ffmpeg writes a LIST chunk before the data.
+do
+  local transcribe = require("openwhispr.transcribe")
+  local function u32(n)
+    return string.char(n % 256, math.floor(n / 256) % 256, math.floor(n / 65536) % 256, 0)
+  end
+  local function wav(format)
+    local path = vim.fn.tempname() .. ".wav"
+    local body = "WAVEfmt "
+      .. u32(16)
+      .. format
+      .. "\1\0"
+      .. u32(16000)
+      .. u32(32000)
+      .. "\2\0\16\0"
+    body = body .. "LIST" .. u32(4) .. "INFO" .. "data" .. u32(8) .. "abcdefgh"
+    local f = assert(io.open(path, "wb"))
+    f:write("RIFF", u32(#body), body)
+    f:close()
+    return path
+  end
+  local function read(path)
+    local f = assert(io.open(path, "rb"))
+    local data = f:read("*a")
+    f:close()
+    return data
+  end
+  local original = wav("\1\0")
+  local before = read(original)
+  local padded = read(assert(transcribe.pad(original, 0.5)))
+  eq("pad: length", #padded - #before, 16000)
+  eq("pad: RIFF size", padded:sub(5, 8), u32(#padded - 8))
+  eq("pad: data", padded:sub(49, 64), "data" .. u32(16008) .. "abcdefgh")
+  eq("pad: silence", padded:sub(65) == ("\0"):rep(16000), true)
+  eq("pad: original unchanged", read(original) == before, true)
+  eq("pad: not PCM", transcribe.pad(wav("\3\0"), 0.5), nil)
+  eq("pad: missing file", transcribe.pad("/nonexistent.wav", 0.5), nil)
+end
+
 local ow = require("openwhispr")
 local buf = vim.api.nvim_create_buf(false, true)
 vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "abc def", "ghé", "" })

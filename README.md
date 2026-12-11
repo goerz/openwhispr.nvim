@@ -147,6 +147,7 @@ require("openwhispr").setup({
     parakeet = "parakeet-mlx", -- fallback executable; false to disable
     parakeet_model = nil, -- Hugging Face repo; nil for the default
     timeout = 120, -- seconds
+    trailing_silence = 1.5, -- seconds of silence added before transcribing; 0 to disable
   },
   context = {
     lines_before = 40,

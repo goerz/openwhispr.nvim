@@ -38,9 +38,80 @@ local function parakeet(opts, path, cb)
   end)
 end
 
+local function u32(n)
+  return string.char(
+    n % 256,
+    math.floor(n / 0x100) % 256,
+    math.floor(n / 0x10000) % 256,
+    math.floor(n / 0x1000000) % 256
+  )
+end
+
+---Write a copy of the PCM WAV file at `path` with `seconds` of silence at the
+---end. Returns the path of the copy, or nil if the file has another format.
+function M.pad(path, seconds)
+  local f = io.open(path, "rb")
+  local wav = f and f:read("*a")
+  if f then
+    f:close()
+  end
+  if not wav or wav:sub(1, 4) ~= "RIFF" or wav:sub(9, 12) ~= "WAVE" then
+    return nil
+  end
+  local function int(pos, bytes)
+    local n = 0
+    for i = bytes - 1, 0, -1 do
+      n = n * 256 + (wav:byte(pos + i) or 0)
+    end
+    return n
+  end
+  local pos, byte_rate, block = 13, nil, nil
+  while pos + 8 <= #wav do
+    local id, size = wav:sub(pos, pos + 3), int(pos + 4, 4)
+    if id == "fmt " then
+      -- Zero bytes are silence only in signed PCM (more than 8 bits).
+      if int(pos + 8, 2) ~= 1 or int(pos + 22, 2) <= 8 then
+        return nil
+      end
+      byte_rate, block = int(pos + 16, 4), int(pos + 20, 2)
+    elseif id == "data" then
+      if not byte_rate or block == 0 then
+        return nil
+      end
+      local data = wav:sub(pos + 8, pos + 7 + size)
+      local silence = ("\0"):rep(math.floor(seconds * byte_rate / block) * block)
+      local head = wav:sub(13, pos - 1)
+      local body = "WAVE" .. head .. "data" .. u32(#data + #silence) .. data .. silence
+      local copy = vim.fn.tempname() .. ".wav"
+      local out = io.open(copy, "wb")
+      if not out then
+        return nil
+      end
+      out:write("RIFF", u32(#body), body)
+      out:close()
+      return copy
+    end
+    pos = pos + 8 + size + size % 2
+  end
+  return nil
+end
+
 ---Transcribe the WAV file at `path`. Calls `cb(err, text, backend)` on the
 ---main loop.
 function M.run(opts, path, cb)
+  local seconds = opts.transcription.trailing_silence
+  local padded = seconds > 0 and M.pad(path, seconds) or nil
+  if not padded then
+    return M.transcribe(opts, path, cb)
+  end
+  M.transcribe(opts, padded, function(...)
+    vim.fn.delete(padded)
+    cb(...)
+  end)
+end
+
+---Transcribe the file at `path` as it is.
+function M.transcribe(opts, path, cb)
   local exe = opts.transcription.openwhispr
   local can_fallback = executable(opts.transcription.parakeet)
   if not executable(exe) then

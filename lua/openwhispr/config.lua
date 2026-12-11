@@ -41,6 +41,10 @@ M.defaults = {
     parakeet = "parakeet-mlx", -- fallback when the OpenWhispr app is unreachable; false to disable
     parakeet_model = nil, -- Hugging Face repo for parakeet-mlx; nil for its default
     timeout = 120, -- seconds
+    -- Seconds of silence added to the end of the recording for transcription
+    -- (0 to disable). Parakeet can drop the last words of a recording that
+    -- stops right after them.
+    trailing_silence = 1.5,
   },
   context = {
     lines_before = 40, -- lines of buffer text before the insertion point sent as context
@@ -109,6 +113,7 @@ local function validate(opts)
   end
   vim.validate("transcription.openwhispr", opts.transcription.openwhispr, { "string", "boolean" })
   vim.validate("transcription.parakeet", opts.transcription.parakeet, { "string", "boolean" })
+  vim.validate("transcription.trailing_silence", opts.transcription.trailing_silence, "number")
   vim.validate("cleanup.enabled", opts.cleanup.enabled, "boolean")
   vim.validate("cleanup.model", opts.cleanup.model, "string")
   vim.validate("cleanup.keychain_service", opts.cleanup.keychain_service, "string")
