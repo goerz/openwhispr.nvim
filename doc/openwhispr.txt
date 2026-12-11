@@ -341,7 +341,11 @@ The history directory (`history.dir`) contains `history.jsonl`, one JSON
 object per dictation, and the recordings as `audio/{id}.wav`, about 2 MB per
 minute of speech. Fields: `id`, `time`, `duration`, `backend`, `filetype`,
 `raw`, `cleaned` or `cleanup_error`, `audio`, and, once reviewed,
-`verbatim`.
+`verbatim`. Three more fields say what produced the entry: `plugin` (the git
+commit of this plugin, with "-dirty" for uncommitted changes), `model`, and
+`prompt` (a short hash of the system prompt including your instructions and
+project notes). Entries with the same hash were cleaned up with the same
+instructions.
 
 `:OpenWhispr history` opens a buffer with the entries not reviewed yet: >
 

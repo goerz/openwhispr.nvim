@@ -248,8 +248,9 @@ local function vocabulary(s)
 end
 
 ---Add the dictation to the history (if enabled). This moves the recording
----into the history directory.
-local function save_history(s, raw, cleaned, err)
+---into the history directory. `setup` is the model and the system prompt of
+---the cleanup, or nil if there was none.
+local function save_history(s, raw, cleaned, err, setup)
   if not config.options.history.enabled then
     return
   end
@@ -261,6 +262,9 @@ local function save_history(s, raw, cleaned, err)
     raw = raw,
     cleaned = cleaned,
     cleanup_error = err,
+    plugin = history.version(),
+    model = setup and setup.model,
+    prompt = setup and history.fingerprint(setup.prompt),
   }, s.audio)
   if not ok or not res then
     notify("could not save the history entry: " .. tostring(herr or res), levels.WARN)
@@ -285,11 +289,12 @@ local function process(s, transcript)
     ctx = { filename = "", filetype = vim.bo[s.buf].filetype, before = "", after = "" }
   end
   ctx.instructions = s.instructions
+  local setup = { model = opts.cleanup.model, prompt = cleanup.system_prompt(opts, ctx) }
   cleanup.run(opts, ctx, transcript, vocabulary(s), function(err, text)
     if s.cancelled then
       return finish(s)
     end
-    save_history(s, transcript, not err and text or nil, err)
+    save_history(s, transcript, not err and text or nil, err, setup)
     if err then
       notify("cleanup failed, inserting the raw transcript: " .. err, levels.WARN)
       return deliver(s, transcript)
@@ -537,6 +542,9 @@ end
 ---@param opts? table
 function M.setup(opts)
   config.setup(opts)
+  if config.options.history.enabled then
+    history.detect_version()
+  end
 end
 
 -- Exposed for tests and :checkhealth.

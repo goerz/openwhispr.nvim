@@ -4,7 +4,9 @@
 -- Each entry has: id, time, duration, backend, filetype, raw (the
 -- transcript), cleaned (or cleanup_error), audio (path relative to the
 -- history directory), and, once reviewed, verbatim (the corrected
--- transcript; "" marks an entry as unusable).
+-- transcript; "" marks an entry as unusable). What produced the entry:
+-- plugin (the git commit, with "-dirty" for uncommitted changes) and, if the
+-- cleanup ran, model and prompt (M.fingerprint() of the system prompt).
 local config = require("openwhispr.config")
 
 local M = {}
@@ -23,6 +25,35 @@ end
 ---The history file (JSON Lines).
 function M.file()
   return M.dir() .. "/history.jsonl"
+end
+
+local version ---@type string|nil
+
+---Look up the git commit of the plugin in the background. Called when the
+---plugin is loaded, because an update changes the files on disk while a
+---running Neovim keeps using the old code.
+function M.detect_version()
+  local root = vim.fs.dirname(vim.fs.dirname(vim.fs.dirname(debug.getinfo(1, "S").source:sub(2))))
+  -- Without its own .git, git would report a repository further up.
+  if version or not vim.uv.fs_stat(root .. "/.git") then
+    return
+  end
+  local cmd = { "git", "-C", root, "describe", "--always", "--dirty", "--abbrev=7", "--exclude=*" }
+  pcall(vim.system, cmd, { text = true, timeout = 10000 }, function(res)
+    if res.code == 0 then
+      version = vim.trim(res.stdout)
+    end
+  end)
+end
+
+---The commit found by detect_version(), or nil.
+function M.version()
+  return version
+end
+
+---A short hash of a system prompt, to tell which entries share one.
+function M.fingerprint(prompt)
+  return vim.fn.sha256(prompt):sub(1, 12)
 end
 
 ---A unique, sortable id from the wall-clock time.

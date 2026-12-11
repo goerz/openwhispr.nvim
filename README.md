@@ -210,7 +210,7 @@ Each project file is read through Neovim's trust mechanism (`:help vim.secure.re
 
 ## Transcript history
 
-With `history.enabled = true`, every dictation is saved: the recording, the raw transcript from the speech recognizer, the cleaned text (or the cleanup error), the filetype, the transcription backend, and the time. The surrounding buffer text is not saved. The goal is a record of what the speech recognizer gets wrong, to improve recognition of your vocabulary later, for example by fine-tuning the model on your own recordings.
+With `history.enabled = true`, every dictation is saved: the recording, the raw transcript from the speech recognizer, the cleaned text (or the cleanup error), the filetype, the transcription backend, and the time. The surrounding buffer text is not saved. Each entry also records what produced it: `plugin` (the git commit of this plugin), `model`, and `prompt`, a short hash of the system prompt including your instructions and project notes. Entries with the same hash were cleaned up with the same instructions. The goal is a record of what the speech recognizer gets wrong, to improve recognition of your vocabulary later, for example by fine-tuning the model on your own recordings.
 
 The history lives in `~/.local/share/nvim/openwhispr/` (`history.dir`): `history.jsonl` with one JSON object per dictation, and the recordings as `audio/<id>.wav`, about 2 MB per minute of speech.
 

@@ -453,6 +453,16 @@ do
     vim.fn.filereadable(dir .. "/" .. last.audio),
   }, { "edit this in neo vim", "Edit this in Neovim.", "openwhispr", "markdown", 1, 1 })
   eq("flow: text inserted", vim.api.nvim_get_current_line(), "Edit this in Neovim.")
+  local prompt = require("openwhispr.cleanup").SYSTEM_PROMPT
+  eq("flow: model", last.model, "claude-haiku-5-5")
+  eq("flow: prompt", last.prompt, history.fingerprint(prompt))
+  eq("fingerprint: differs", history.fingerprint(prompt .. " ") ~= last.prompt, true)
+  if vim.uv.fs_stat(".git") then
+    vim.wait(5000, function()
+      return history.version() ~= nil
+    end)
+    eq("plugin version", (history.version() or ""):match("^%x+") ~= nil, true)
+  end
 
   -- Disabled: nothing is recorded.
   ow.setup({ history = { enabled = false, dir = dir } })
