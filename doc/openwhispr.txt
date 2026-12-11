@@ -94,7 +94,8 @@ being replaced, and the vocabulary. The model does not wrap lines and does
 not write comment leaders; the plugin adds comment leaders to new lines
 inside a comment and wraps long lines (see |openwhispr-wrap|).
 
-If cleanup fails (no network, invalid key, exhausted credits, refusal), the
+If cleanup fails (no network, invalid key, exhausted credits, refusal), or
+if its result does not match the dictation (|openwhispr-cleanup.check|), the
 raw transcript is inserted and a warning names the cause. If the buffer
 was closed in the meantime, the text goes to the unnamed register.
 
@@ -231,6 +232,14 @@ cleanup.max_tokens                            *openwhispr-cleanup.max_tokens*
 
 cleanup.timeout                                  *openwhispr-cleanup.timeout*
     Seconds for the API request. Default: 20.
+
+cleanup.check                                      *openwhispr-cleanup.check*
+    Compare the cleaned text with the transcript and reject it if it has a
+    run of words that was not dictated, if a large part of the dictation is
+    missing, or if most of it is reworded. A rejected reply is requested
+    once more without the surrounding text; if that fails as well, the raw
+    transcript is inserted. Set this to false if your instructions ask for
+    text that you do not dictate. Default: true.
 
 cleanup.keychain_service                *openwhispr-cleanup.keychain_service*
     Service name of the Keychain item that holds the API key.

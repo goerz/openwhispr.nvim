@@ -2,7 +2,8 @@ local M = {}
 
 local MARKDOWN = "GitHub-flavored Markdown. The output must be valid Markdown: "
   .. "put code in backticks as inline code (identifiers, function and variable names, "
-  .. "file names and paths, commands, options, keys, literal values); "
+  .. "file names and paths, commands, options, keys), but not ordinary numbers, quantities, "
+  .. "or names of products and projects; "
   .. "write mathematics as LaTeX, inline as $...$ and displayed as $$...$$ on lines of their own; "
   .. "use Markdown lists, emphasis, and links where the dictation calls for them. "
   .. "Add no backticks or dollar signs if the insertion point is already inside inline code, "
@@ -68,6 +69,9 @@ M.defaults = {
     thinking = "disabled", -- "disabled" or "adaptive"
     max_tokens = 4096,
     timeout = 20, -- seconds
+    -- Reject a reply that adds undictated text or leaves out a large part of
+    -- the dictation: retry once, then insert the raw transcript.
+    check = true,
     keychain_service = "anthropic-api-key", -- macOS Keychain generic-password service name
     api_key_cmd = nil, -- command (list) that prints the API key; overrides keychain_service
     instructions = nil, -- extra text appended to the system prompt
@@ -114,6 +118,7 @@ local function validate(opts)
   vim.validate("transcription.openwhispr", opts.transcription.openwhispr, { "string", "boolean" })
   vim.validate("transcription.parakeet", opts.transcription.parakeet, { "string", "boolean" })
   vim.validate("transcription.trailing_silence", opts.transcription.trailing_silence, "number")
+  vim.validate("cleanup.check", opts.cleanup.check, "boolean")
   vim.validate("cleanup.enabled", opts.cleanup.enabled, "boolean")
   vim.validate("cleanup.model", opts.cleanup.model, "string")
   vim.validate("cleanup.keychain_service", opts.cleanup.keychain_service, "string")

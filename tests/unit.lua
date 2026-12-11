@@ -37,6 +37,103 @@ eq("keep paragraphs", cleanup.strip_commentary("One.\n\nTwo.", "one two"), "One.
 eq("dictated word ok", cleanup.looks_like_commentary("Move the cursor.", "move the cursor"), false)
 eq("unfence plain", cleanup.unfence("$x$"), "$x$")
 
+-- Fidelity check: cleaned text against the transcript.
+do
+  local added = "the reply added text that was not dictated"
+  local dropped = "the reply left out part of the dictation"
+  local function check(name, transcript, text, want)
+    eq("fidelity: " .. name, cleanup.check_fidelity(text, transcript), want)
+  end
+  check("unchanged fragment", "compare the results with the", "compare the results with the", nil)
+  check(
+    "completed sentence",
+    "There is a difference between",
+    "There is a difference between the two approaches, which we discuss below.",
+    added
+  )
+  check(
+    "added in front",
+    "We are not married.",
+    "From the perspective of the agency, we are not married.",
+    added
+  )
+  check(
+    "fillers and self-correction",
+    "Um, so this is, uh, this is a test, no wait, a second test.",
+    "This is a second test.",
+    nil
+  )
+  check(
+    "math",
+    "the hamiltonian is H equals omega over two sigma z",
+    "The Hamiltonian is $H = \\frac{\\omega}{2}\\sigma_z$",
+    nil
+  )
+  check(
+    "display math",
+    "we find x equals y",
+    "We find\n\\begin{equation}\n  x = y\n\\end{equation}",
+    nil
+  )
+  local long = "the point is to always be specific and not require the reader to hold context"
+  check("lost beginning", long, "and not require the reader to hold context", dropped)
+  check("lost ending", long, "The point is to always be specific and not require", dropped)
+  check("empty reply", long, "", dropped)
+  check(
+    "reworded",
+    "we show that the new method has a large effect on the speed of the",
+    "that our approach makes everything run much faster in practice is clear",
+    "the reply reworded the dictation"
+  )
+  check(
+    "dictated formula",
+    "display equation psi of t equals e to the minus i h t psi of zero",
+    "\\begin{equation}\n\\psi(t) = e^{-iHt}\\psi(0)\n\\end{equation}",
+    nil
+  )
+  check("only fillers", "um uh", "", nil)
+  check(
+    "dictated list",
+    "bullet point eggs bullet point milk and cream bullet point bread",
+    "- eggs\n- milk and cream\n- bread",
+    nil
+  )
+end
+
+-- Replies that fail a check are retried without the surrounding text.
+do
+  local request = cleanup.request
+  local opts = require("openwhispr.config").defaults
+  local function run(replies, o)
+    local seen, result = {}, nil
+    cleanup.request = function(_, ctx, _, _, cb)
+      table.insert(seen, ctx.before)
+      cb(nil, replies[#seen])
+    end
+    cleanup.run(
+      o or opts,
+      { before = "Context.", after = "" },
+      "Follow the logic.",
+      {},
+      function(...)
+        result = { ... }
+      end
+    )
+    return { seen, result[1] or false, result[2] or false }
+  end
+  local good, bad = "Follow the logic.", "Follow the logic of the paper that came before."
+  eq("good reply", run({ good }), { { "Context." }, false, good })
+  eq("retry", run({ bad, good }), { { "Context.", "" }, false, good })
+  eq(
+    "second bad reply is an error",
+    run({ bad, bad }),
+    { { "Context.", "" }, "the reply added text that was not dictated", false }
+  )
+  local unchecked = vim.tbl_deep_extend("force", opts, { cleanup = { check = false } })
+  eq("check = false", run({ bad }, unchecked), { { "Context." }, false, bad })
+  cleanup.request = request
+end
+
 -- Trailing silence. ffmpeg writes a LIST chunk before the data.
 do
   local transcribe = require("openwhispr.transcribe")
