@@ -100,8 +100,8 @@ function M.gather(opts, buf, srow, scol, erow, ecol)
   ctx.editor = M.editor_settings(buf, srow)
   -- Without syntax information, a line that starts with the comment leader
   -- still marks the insertion point as a comment.
-  if copts.syntax and #ctx.syntax == 0 and ctx.editor.commentstring then
-    local leader = vim.trim(ctx.editor.commentstring:match("^(.-)%%s") or "")
+  if copts.syntax and #ctx.syntax == 0 then
+    local leader = vim.trim(vim.bo[buf].commentstring:match("^(.-)%%s") or "")
     local line = vim.api.nvim_buf_get_lines(buf, srow, srow + 1, false)[1] or ""
     if leader ~= "" and vim.startswith(vim.trim(line:sub(1, scol)), leader) then
       table.insert(ctx.syntax, "comment")
@@ -242,14 +242,34 @@ local function describe_whitespace(ws)
   return table.concat(parts, " + ")
 end
 
+-- Filetypes of documents, where dictated text is almost never a comment. The
+-- comment format is not sent for these: given `<!-- … -->`, the model
+-- sometimes wraps the dictation in it.
+local PROSE = {
+  asciidoc = true,
+  gitcommit = true,
+  html = true,
+  mail = true,
+  markdown = true,
+  org = true,
+  pandoc = true,
+  plaintex = true,
+  quarto = true,
+  rmd = true,
+  rst = true,
+  tex = true,
+  text = true,
+  typst = true,
+}
+
 ---Buffer settings that affect how multi-line text should be laid out:
----comment format and indentation. `row` is 0-based.
+---comment format (not for prose filetypes) and indentation. `row` is 0-based.
 function M.editor_settings(buf, row)
   local bo = vim.bo[buf]
   local line = vim.api.nvim_buf_get_lines(buf, row, row + 1, false)[1] or ""
   local sw = bo.shiftwidth > 0 and bo.shiftwidth or bo.tabstop
   return {
-    commentstring = bo.commentstring ~= "" and bo.commentstring or nil,
+    commentstring = not PROSE[bo.filetype] and bo.commentstring ~= "" and bo.commentstring or nil,
     indent = describe_whitespace(line:match("^%s*")),
     indent_unit = bo.expandtab and ("%d spaces"):format(sw)
       or ("tabs (tabstop %d)"):format(bo.tabstop),

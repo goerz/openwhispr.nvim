@@ -88,11 +88,12 @@ text arrives, it moves to the end of the inserted text.
 
 Besides the transcript, the model sees the file name, filetype and its
 hint (|openwhispr-cleanup.filetype_hints|), the syntax at the insertion
-point, 'commentstring', the indentation of the current line and the indent
-unit, the surrounding text with the insertion point marked, the selection
-being replaced, and the vocabulary. The model does not wrap lines and does
-not write comment leaders; the plugin adds comment leaders to new lines
-inside a comment and wraps long lines (see |openwhispr-wrap|).
+point, 'commentstring' (except in prose filetypes such as Markdown and
+LaTeX), the indentation of the current line and the indent unit, the
+surrounding text with the insertion point marked, the selection being
+replaced, and the vocabulary. The model does not wrap lines and does not
+write comment leaders; the plugin adds comment leaders to new lines inside a
+comment and wraps long lines (see |openwhispr-wrap|).
 
 If cleanup fails (no network, invalid key, exhausted credits, refusal), or
 if its result does not match the dictation (|openwhispr-cleanup.check|), the

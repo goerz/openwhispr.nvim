@@ -323,7 +323,7 @@ The user message consists of the following blocks, in this order. Blocks with no
 | `<file name="…" filetype="…">` | The file name relative to the working directory, the filetype, and the filetype's entry in `cleanup.filetype_hints` as the block's text | always |
 | `<syntax_at_insertion_point>` | Names of the treesitter captures (or legacy syntax groups) at the cursor that mention comment, string, math, doc, markup, quote, or code; `language: X` for a language embedded at the cursor; `comment` when the line starts with the comment leader and nothing else was found | with `context.syntax`, when something was found |
 | `<embedded_language name="…">` | The `filetype_hints` entry for a language embedded at the cursor, such as Markdown in a docstring | when such a hint exists |
-| `<editor_settings>` | The comment format (`commentstring`, with `%s` shown as `…`), the indentation of the current line, and the indent unit (`shiftwidth` with `expandtab`, or tabs) | always |
+| `<editor_settings>` | The comment format (`commentstring`, with `%s` shown as `…`; left out for prose filetypes such as Markdown and LaTeX, where the model would otherwise tend to write the text as a comment), the indentation of the current line, and the indent unit (`shiftwidth` with `expandtab`, or tabs) | always |
 | `<surrounding_text>` | Up to `context.lines_before` lines before and `context.lines_after` lines after the insertion point, at most `context.max_chars` characters split evenly, with `⟨CURSOR⟩` at the insertion point. When replacing a selection, the selection is cut out and the marker stands in its place. | always |
 | `<selected_text_to_replace>` | The selected text | when replacing a selection |
 | `<vocabulary>` | `context.vocabulary` plus the OpenWhispr dictionary (`context.dictionary`), comma-separated | when not empty |
@@ -337,7 +337,6 @@ For example, dictating at the end of the paragraph in `notes/dictation.md`:
 <file name="notes/dictation.md" filetype="markdown">GitHub-flavored Markdown. The output must be valid Markdown: put code in backticks as inline code (identifiers, function and variable names, file names and paths, commands, options, keys), but not ordinary numbers, quantities, or names of products and projects; write mathematics as LaTeX, inline as $...$ and displayed as $$...$$ on lines of their own; use Markdown lists, emphasis, and links where the dictation calls for them. Add no backticks or dollar signs if the insertion point is already inside inline code, a code block, or math.</file>
 
 <editor_settings>
-comment format: <!-- … -->
 indentation of the current line: none
 indent unit: 2 spaces
 </editor_settings>

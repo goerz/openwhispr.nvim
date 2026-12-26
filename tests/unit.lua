@@ -234,6 +234,11 @@ eq("message has hint", msg:find("LaTeX document", 1, true) ~= nil, true)
 eq("message has settings", msg:find("comment format: %…", 1, true) ~= nil, true)
 eq("message has vocab", msg:find("<vocabulary>transmon</vocabulary>", 1, true) ~= nil, true)
 
+vim.bo[b4].filetype = "markdown"
+vim.bo[b4].commentstring = "<!-- %s -->"
+eq("no comment format in prose", context.editor_settings(b4, 0).commentstring, nil)
+vim.bo[b4].filetype = ""
+vim.bo[b4].commentstring = "# %s"
 eq("leader", insert.comment_leader(b4), "#")
 eq("strip leader", insert.strip_repeated_leader("# Foo", "    # ", "#"), "Foo")
 eq("keep leader in prose", insert.strip_repeated_leader("# Foo", "x = 1  ", "#"), "# Foo")
