@@ -238,8 +238,18 @@ vim.bo[b4].filetype = "markdown"
 vim.bo[b4].commentstring = "<!-- %s -->"
 eq("no comment format in prose", context.editor_settings(b4, 0).commentstring, nil)
 vim.bo[b4].filetype = ""
+local b6 = vim.api.nvim_create_buf(false, true)
+vim.bo[b6].commentstring = "<!-- %s -->"
+vim.api.nvim_buf_set_lines(b6, 0, -1, false, { "<!--", "", "-->" })
+insert.apply(config.options, b6, 1, 0, 1, 0, "One.\n\nTwo.", true)
+eq(
+  "no leaders in a block comment",
+  vim.api.nvim_buf_get_lines(b6, 0, -1, false),
+  { "<!--", "One.", "", "Two.", "-->" }
+)
 vim.bo[b4].commentstring = "# %s"
 eq("leader", insert.comment_leader(b4), "#")
+eq("line comment", insert.is_block_comment(b4), false)
 eq("strip leader", insert.strip_repeated_leader("# Foo", "    # ", "#"), "Foo")
 eq("keep leader in prose", insert.strip_repeated_leader("# Foo", "x = 1  ", "#"), "# Foo")
 

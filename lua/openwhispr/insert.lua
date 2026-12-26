@@ -35,6 +35,13 @@ function M.comment_leader(buf)
   return leader ~= "" and leader or nil
 end
 
+---Whether 'commentstring' has a closing marker (e.g. "<!-- %s -->"). Lines
+---inside such a comment do not start with the leader.
+function M.is_block_comment(buf)
+  local closing = vim.bo[buf].commentstring:match("%%s(.*)$")
+  return closing ~= nil and vim.trim(closing) ~= ""
+end
+
 ---If the text before the insertion point is just indentation and a comment
 ---leader, drop a copy of that leader from the start of `text`.
 function M.strip_repeated_leader(text, prefix, leader)
@@ -95,7 +102,7 @@ function M.apply(opts, buf, srow, scol, erow, ecol, text, in_comment)
   -- Without syntax information, a line that starts with the comment leader
   -- still counts as a comment.
   in_comment = in_comment or (leader ~= nil and vim.startswith(vim.trim(prefix), leader))
-  if in_comment and leader then
+  if in_comment and leader and not M.is_block_comment(buf) then
     text = M.add_leaders(text, prefix:match("^%s*"), leader)
   end
   if opts.smart_spacing then

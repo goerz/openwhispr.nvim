@@ -366,7 +366,7 @@ With `cleanup.check`, the plugin also compares the reply with the transcript wor
 
 After a rejected reply, the request is sent once more without the surrounding text. If that reply is rejected too, or if the cleanup fails for any other reason, the raw transcript is inserted and a warning says why.
 
-Comment leaders and line wrapping are done by the plugin, not the model. In a comment, a leader the model repeated at the start is removed and new lines get the comment leader. Smart spacing adds a space between the inserted text and an adjacent word. After the insertion, lines longer than `textwidth` are formatted with `gw`, as if you had typed them, so `formatoptions` (`t`, or `c` in comments) and `comments` decide what wraps.
+Comment leaders and line wrapping are done by the plugin, not the model. In a comment, a leader the model repeated at the start is removed and new lines get the comment leader (unless the comment format has a closing marker, like `<!-- … -->`). Smart spacing adds a space between the inserted text and an adjacent word. After the insertion, lines longer than `textwidth` are formatted with `gw`, as if you had typed them, so `formatoptions` (`t`, or `c` in comments) and `comments` decide what wraps.
 
 ## Privacy
 
